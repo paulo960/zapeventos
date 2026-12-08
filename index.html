@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Contrato de locação de espaço para eventos</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#eaf2f1;--sf:#fff;--ink:#10302e;--mu:#58716f;--ac:#0a7a74;--on:#fff;--ln:#c9dcda;--er:#b3261e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1918;--sf:#142423;--ink:#e4f0ee;--mu:#93aeab;--ac:#37bdb4;--on:#05211f;--ln:#274341;--er:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1918;--sf:#142423;--ink:#e4f0ee;--mu:#93aeab;--ac:#37bdb4;--on:#05211f;--ln:#274341;--er:#ff8a80;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Bricolage Grotesque',system-ui,sans-serif;line-height:1.4}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.75rem;line-height:1.1;margin:8px 0 6px;font-weight:700;letter-spacing:-.02em}
+.lead{color:var(--mu);margin:0}
+section{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:16px;margin-top:16px}
+h2{font-size:1.05rem;margin:0 0 12px;font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.full{grid-column:1/-1}
+label span{display:block;font-size:.8rem;color:var(--mu);margin-bottom:4px}
+input,select{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--ln);border-radius:9px;background:var(--bg);color:var(--ink);min-width:0}
+input[aria-invalid="true"]{border-color:var(--er)}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.rc{margin:0}
+.rc div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed var(--ln)}
+.rc dt{color:var(--mu)}
+.rc dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.ext{font-size:.85rem;color:var(--mu);margin:10px 0 0}
+.btn{display:block;width:100%;min-height:52px;border:0;border-radius:12px;background:var(--ac);color:var(--on);font:inherit;font-weight:700;font-size:1.05rem;margin-top:16px;cursor:pointer}
+.ghost{background:transparent;color:var(--ink);border:1px solid var(--ln);min-height:44px;font-weight:600;font-size:.95rem;margin-top:10px}
+#st{min-height:1.4em;margin:12px 0 0;font-size:.92rem}
+.bad{color:var(--er)}
+summary{cursor:pointer;font-weight:600}
+details .grid{margin-top:14px}
+.note{font-size:.82rem;color:var(--mu);margin:12px 0 0}
+</style>
+</head>
+<body>
+<main class="wrap">
+<h1>Contrato de locação</h1>
+<p class="lead">Preencha o cliente, a data e o valor. O PDF sai pronto para assinar.</p>
+
+<section>
+<h2>Cliente</h2>
+<div class="grid" id="cli"></div>
+</section>
+
+<section>
+<h2>Locação</h2>
+<div class="grid" id="loc"></div>
+</section>
+
+<section>
+<h2>Resumo</h2>
+<dl class="rc">
+<div><dt>Duração</dt><dd id="r-dur">-</dd></div>
+<div><dt>Valor total</dt><dd id="r-tot">-</dd></div>
+<div><dt>Sinal</dt><dd id="r-sin">-</dd></div>
+<div><dt>Saldo na entrega</dt><dd id="r-sal">-</dd></div>
+</dl>
+<p class="ext" id="r-ext"></p>
+<button class="btn" id="gerar" type="button">Gerar contrato em PDF</button>
+<button class="btn ghost" id="limpar" type="button">Limpar dados do cliente</button>
+<p id="st" role="status" aria-live="polite"></p>
+</section>
+
+<section>
+<details>
+<summary>Dados do locador e regras do contrato</summary>
+<div class="grid" id="cfg"></div>
+<p class="note">Ficam salvos neste aparelho. Mude só quando precisar.</p>
+</details>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+function field(id,label,o){o=o||{};return '<label'+(o.full?' class="full"':'')+'><span>'+label+'</span><input id="'+id+'" type="'+(o.t||'text')+'" '+(o.a||'')+'></label>'}
+$('cli').innerHTML=
+ field('nome','Nome completo',{full:1,a:'autocomplete="off"'})+
+ field('cpf','CPF',{a:'inputmode="numeric" placeholder="000.000.000-00"'})+
+ field('tel','Telefone/WhatsApp',{t:'tel',a:'placeholder="(62) 90000-0000"'})+
+ field('prof','Profissão')+field('civil','Estado civil')+
+ field('end','Endereço residencial',{full:1})+
+ field('bairro','Bairro')+field('cid','Cidade/UF',{});
+$('loc').innerHTML=
+ field('data','Data do evento',{t:'date',full:1})+
+ field('ini','Início',{t:'time'})+field('fim','Término',{t:'time'})+
+ field('valor','Valor total (R$)',{t:'number',a:'inputmode="decimal" step="0.01" min="0"'})+
+ field('sinal','Sinal (R$)',{t:'number',a:'inputmode="decimal" step="0.01" min="0"'})+
+ field('assin','Data de assinatura',{t:'date',full:1})+
+ '<label class="full"><span>Gás de cozinha</span><select id="gas"><option value="com">Com gás</option><option value="sem">Sem gás</option></select></label>';
+const CFG={locNome:['Locador: nome/razão social','',1],locDoc:['CNPJ/CPF do locador',''],locTel:['Telefone do locador',''],locEnd:['Endereço do espaço','',1],espaco:['Nome do espaço','Zap Espaço de Eventos',1],foro:['Foro (cidade/UF)','Aparecida de Goiânia/GO',1],cap:['Capacidade (pessoas)','80'],multa:['Multa por hora de atraso (R$)','100'],dias:['Prazo de desistência (dias)','20'],ret:['Retenção no cancelamento antecipado (%)','20']};
+$('cfg').innerHTML=Object.keys(CFG).map(k=>field(k,CFG[k][0],{full:CFG[k][2]})).join('');
+['cap','multa','dias','ret'].forEach(k=>{$(k).type='number';$(k).inputMode='decimal'});
+
+/* valores iniciais */
+let saved={};try{saved=JSON.parse(localStorage.getItem('contrato:cfg')||'{}')}catch(e){}
+Object.keys(CFG).forEach(k=>{$(k).value=saved[k]!=null?saved[k]:CFG[k][1]});
+$('cid').value='Aparecida de Goiânia GO';
+$('ini').value='07:00';$('fim').value='22:00';
+(function(){const t=new Date(),p=n=>String(n).padStart(2,'0');$('assin').value=t.getFullYear()+'-'+p(t.getMonth()+1)+'-'+p(t.getDate())})();
+
+/* extenso */
+const UN=['zero','um','dois','três','quatro','cinco','seis','sete','oito','nove','dez','onze','doze','treze','quatorze','quinze','dezesseis','dezessete','dezoito','dezenove'];
+const DZ=['','','vinte','trinta','quarenta','cinquenta','sessenta','setenta','oitenta','noventa'];
+const CT=['','cento','duzentos','trezentos','quatrocentos','quinhentos','seiscentos','setecentos','oitocentos','novecentos'];
+function a999(n){if(n===100)return 'cem';const c=Math.floor(n/100),r=n%100,p=[];if(c)p.push(CT[c]);if(r){if(r<20)p.push(UN[r]);else{const d=Math.floor(r/10),u=r%10;p.push(DZ[d]+(u?' e '+UN[u]:''))}}return p.join(' e ')}
+function ext(n){n=Math.floor(n);if(n===0)return 'zero';const m=Math.floor(n/1000),r=n%1000;let s='';if(m)s=m===1?'mil':a999(m)+' mil';if(r)s+=(s?(r<100||r%100===0?' e ':' '):'')+a999(r);return s}
+function extMoney(v){const re=Math.floor(v+1e-9),c=Math.round((v-re)*100);const p=[];if(re||!c)p.push(ext(re)+(re===1?' real':' reais'));if(c)p.push(ext(c)+(c===1?' centavo':' centavos'));return p.join(' e ')}
+const brl=v=>'R$ '+v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const dt=s=>s.split('-').reverse().join('/');
+const MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const hh=s=>{const p=s.split(':');return p[0]+'h'+(p[1]&&p[1]!=='00'?p[1]:'')};
+function dur(){const a=$('ini').value,b=$('fim').value;if(!a||!b)return null;const x=a.split(':'),y=b.split(':');return ((y[0]*60+ +y[1])-(x[0]*60+ +x[1])+1440)%1440}
+function durTxt(m){if(m==null)return '';const h=Math.floor(m/60),r=m%60;if(!r)return h+' ('+ext(h)+') '+(h===1?'hora':'horas');return h+'h'+String(r).padStart(2,'0')+'min'}
+
+/* máscaras */
+$('cpf').addEventListener('input',e=>{let v=e.target.value.replace(/\D/g,'').slice(0,11);e.target.value=v.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2')});
+$('tel').addEventListener('input',e=>{let v=e.target.value.replace(/\D/g,'').slice(0,11);e.target.value=v.replace(/^(\d{2})(\d)/,'($1) $2').replace(/(\d{4,5})(\d{4})$/,'$1-$2')});
+
+/* resumo */
+let touched=false;
+$('sinal').addEventListener('input',()=>{touched=$('sinal').value!==''});
+function calc(){
+ const valor=parseFloat($('valor').value)||0;
+ if(!touched)$('sinal').value=valor?(valor/2).toFixed(2):'';
+ const sinal=parseFloat($('sinal').value)||0,saldo=Math.max(valor-sinal,0);
+ $('r-dur').textContent=durTxt(dur())||'-';
+ $('r-tot').textContent=valor?brl(valor):'-';
+ $('r-sin').textContent=valor?brl(sinal):'-';
+ $('r-sal').textContent=valor?brl(saldo):'-';
+ $('r-ext').textContent=valor?'Valor por extenso: '+extMoney(valor):'';
+}
+document.querySelectorAll('input').forEach(i=>i.addEventListener('input',()=>{i.removeAttribute('aria-invalid');calc()}));
+Object.keys(CFG).forEach(k=>$(k).addEventListener('input',()=>{try{const o={};Object.keys(CFG).forEach(x=>o[x]=$(x).value);localStorage.setItem('contrato:cfg',JSON.stringify(o))}catch(e){}}));
+calc();
+
+function msg(t,bad){const s=$('st');s.textContent=t;s.className=bad?'bad':''}
+const val=id=>$(id).value.trim();
+
+/* PDF */
+function makePdf(d){
+ const {jsPDF}=window.jspdf,doc=new jsPDF({unit:'mm',format:'a4'}),M=20,PW=210,PH=297,lh=10.5*0.3528*1.42;
+ let y=M+4;
+ function para(s,o){
+  o=o||{};const size=o.size||10.5,ind=o.ind||0,x0=M+ind,W=PW-2*M-ind;
+  doc.setFontSize(size);doc.setFont('helvetica','normal');
+  const spw=doc.getTextWidth(' '),toks=[];let sp=false;
+  s.split('**').forEach((seg,i)=>{const b=i%2===1||!!o.bold;seg.split(' ').forEach((w,j)=>{if(j>0)sp=true;if(!w)return;doc.setFont('helvetica',b?'bold':'normal');const wd=doc.getTextWidth(w),p={w:w,b:b,wd:wd};if(!sp&&toks.length){const t=toks[toks.length-1];t.parts.push(p);t.wd+=wd}else toks.push({parts:[p],wd:wd});sp=false})});
+  const lines=[];let cur=[],cw=0;
+  toks.forEach(t=>{const add=cur.length?spw+t.wd:t.wd;if(cur.length&&cw+add>W){lines.push(cur);cur=[t];cw=t.wd}else{cur.push(t);cw+=add}});
+  if(cur.length)lines.push(cur);
+  y+=o.before||0;
+  lines.forEach((ln,li)=>{
+   if(y>PH-M){doc.addPage();y=M+4}
+   if(o.mark&&li===0){doc.setFillColor(0,0,0);doc.circle(x0-3,y-1.1,.55,'F')}
+   const sum=ln.reduce((a,t)=>a+t.wd,0),g=ln.length-1;
+   const gw=(o.just!==false&&li<lines.length-1&&g>0)?(W-sum)/g:spw;
+   let x=x0;
+   ln.forEach(t=>{t.parts.forEach(p=>{doc.setFont('helvetica',p.b?'bold':'normal');doc.text(p.w,x,y);x+=p.wd});x+=gw});
+   y+=lh});
+  y+=(o.gap!=null?o.gap:1.8);
+ }
+ const P=(s,o)=>para(s,o),L=s=>para(s,{ind:6,mark:1});
+ const H=t=>{if(y>PH-M-25){doc.addPage();y=M+4}para(t,{bold:1,size:11,just:false,before:3,gap:1.2})};
+
+ doc.setFont('helvetica','bold');doc.setFontSize(12);
+ doc.text('CONTRATO DE LOCAÇÃO DE ESPAÇO PARA EVENTOS POR TEMPORADA',PW/2,y,{align:'center'});y+=9;
+ P('Por este instrumento particular, as partes fundamentam este contrato na Lei Federal nº 8.245/1991 (Lei do Inquilinato), especialmente em seu artigo 48, e no que for aplicável da Lei Federal nº 8.078/1990 (Código de Defesa do Consumidor), mediante as seguintes cláusulas e condições:');
+
+ H('1. DAS PARTES');
+ P('**LOCADOR (Espaço de Eventos):**',{just:false});
+ L('**Nome/Razão Social:** '+d.locNome);L('**CNPJ/CPF:** '+d.locDoc);L('**Endereço:** '+d.locEnd);L('**Telefone/WhatsApp:** '+d.locTel);
+ P('**LOCATÁRIO (Cliente):**',{just:false,before:2});
+ L('**Nome Completo:** '+d.nome);L('**CPF:** '+d.cpf);L('**Profissão:** '+d.prof);L('**Estado Civil:** '+d.civil);L('**Endereço Residencial:** '+d.end);L('**Bairro:** '+d.bairro);L('**Cidade/UF:** '+d.cid);L('**Telefone/WhatsApp:** '+d.tel);
+
+ H('2. DO OBJETO, FINALIDADE E CAPACIDADE');
+ P('**Cláusula 1ª.** O objeto deste contrato é a locação temporária do imóvel denominado **'+d.espaco+'**, situado no endereço do Locador, para a realização de evento estritamente privado.');
+ L('**Parágrafo Primeiro:** É **expressamente proibida a cobrança de bilheteria, venda de ingressos ou portaria comercial** no local.');
+ L('**Parágrafo Segundo:** Fica estipulada a **capacidade máxima de '+d.cap+' ('+ext(d.cap)+') pessoas** no espaço, não sendo permitido exceder este limite por questões de segurança e infraestrutura.');
+ L('**Parágrafo Terceiro:** '+(d.gas==='sem'?'O valor desta locação **não inclui o gás de cozinha**, que não será fornecido pelo Locador.':'O valor desta locação **inclui o gás de cozinha** do espaço.'));
+
+ H('3. DO PERÍODO, HORÁRIO E MULTA POR ATRASO');
+ P('**Cláusula 2ª.** A locação terá a duração de **'+d.dur+'**.');
+ L('**Data do Evento:** '+d.dataBr);L('**Horário de Início:** '+d.ini);L('**Horário de Término:** '+d.fim);
+ L('**Parágrafo Único (Multa por Atraso):** O horário combinado para o término deve ser rigorosamente respeitado. Caso o Locatário atrase a desocupação e a entrega do imóvel além do horário estipulado, será cobrada uma multa por atraso no valor de **'+brl(d.multa)+' por hora adicional** de permanência.');
+
+ H('4. DA DESISTÊNCIA E PRAZOS');
+ P('**Cláusula 3ª.** Em conformidade com as diretrizes do Código de Defesa do Consumidor e do Código Civil, aplicam-se as seguintes penalidades e prazos para o caso de desistência:');
+ L('**Parágrafo Primeiro (Cancelamento com antecedência):** Se o Locatário solicitar a desistência por escrito com até **'+d.dias+' dias de antecedência** da data do evento, o valor retido a título de multa compensatória será de apenas **'+d.ret+'%** do valor total do contrato, sendo o restante devolvido.');
+ L('**Parágrafo Segundo (Cancelamento em cima da hora):** Caso a desistência ocorra após o prazo estipulado no parágrafo anterior e próximo à data do evento, o Locatário perderá o valor correspondente aos '+d.pct+'% ('+ext(d.pct)+' por cento) pagos no agendamento em favor do Locador, para cobrir os prejuízos decorrentes da reserva da data e impossibilidade de nova locação do período para terceiros.');
+
+ H('5. DO VALOR E DA FORMA DE PAGAMENTO');
+ P('**Cláusula 4ª.** O valor total da locação é de **'+brl(d.valor)+' ('+extMoney(d.valor)+')**, o qual será pago impreterivelmente da seguinte forma:');
+ L('**Sinal:** '+brl(d.sinal)+', pago no ato do agendamento e reserva da data.');
+ L('**Saldo Restante:** '+brl(d.saldo)+', pago no ato da entrega do espaço ao Locatário (no momento em que o cliente chega para iniciar o evento), **não sendo permitida a quitação após o término da festa**.');
+
+ H('6. DO USO DO SOM E REGRAS DE CONVIVÊNCIA');
+ P('**Cláusula 5ª.** **É terminantemente proibida a utilização de som automotivo** nas dependências internas, externas ou na calçada do imóvel. O aparelho de som disponibilizado funciona via Bluetooth ou Pen Drive e deve ser utilizado em volume adequado.');
+ L('O Locatário compromete-se a respeitar a Lei de Contravenções Penais (Art. 42 - Perturbação do Trabalho ou Sossego Alheios), responsabilizando-se por eventuais multas aplicadas pelos órgãos de fiscalização.');
+
+ H('7. DA SEGURANÇA E USO DA PISCINA');
+ P('**Cláusula 6ª.** A piscina do espaço possui as seguintes dimensões: Parte funda de 6m x 4m com 1,40m de profundidade; Prainha de 2m x 4m com 50cm de profundidade.');
+ L('**Parágrafo Único:** A piscina é aquecida, iluminada e composta por cascata. **A supervisão, zelo e total atenção com as crianças na área da piscina são de responsabilidade exclusiva dos pais ou adultos responsáveis**, isentando o Locador de qualquer responsabilidade por acidentes.');
+
+ H('8. DA CONSERVAÇÃO, LIMPEZA E REPAROS SOB ORÇAMENTO');
+ P('**Cláusula 7ª.** O Locatário declara receber o imóvel e os bens em perfeitas condições de higiene, conservação e funcionamento.');
+ L('**Parágrafo Primeiro (Limpeza das Dependências):** O Locatário compromete-se a retirar todo o lixo acumulado nas dependências e do interior do imóvel durante o evento, depositando-o ensacado diretamente na lixeira externa do espaço.');
+ L('**Parágrafo Segundo (Cozinha):** É obrigação do Locatário entregar as vasilhas utilizadas devidamente lavadas, bem como o fogão limpo. A geladeira não deve ser deixada com restos de alimentos espalhados ou sujeira.');
+ L('**Parágrafo Terceiro (Danos e Orçamentos):** Em caso de quebra, extravio ou avarias em qualquer item ou dependência do espaço de eventos, o ressarcimento deverá ser realizado de forma imediata pelo Locatário, com base no orçamento e comprovação de custos apresentados pelo Proprietário/Locador.');
+ L('**Parágrafo Quarto (Reparos Estruturais e Especiais):** Para danos maiores na estrutura do imóvel (como na **pintura**) ou em equipamentos específicos (**fogão industrial, geladeira, aparelho de som e mesas**), o valor do reembolso dependerá da realização de **3 (três) orçamentos técnicos profissionais** que serão providenciados pelo Locador. O valor apurado no orçamento mais viável será repassado integralmente para a responsabilidade e pagamento por parte do Locatário.');
+
+ H('9. DO MONITORAMENTO POR CÂMERAS E PRIVACIDADE');
+ P('**Cláusula 8ª.** Para a segurança patrimonial das partes e dos usuários, o imóvel possui sistema de monitoramento por câmeras de segurança em suas áreas comuns e externas.');
+ L('**Parágrafo Primeiro:** Em estrita observância à Lei Geral de Proteção de Dados - LGPD (Lei Federal nº 13.709/2018) e ao direito constitucional à privacidade, as imagens capturadas pelo sistema de segurança são de natureza estritamente privada e confidencial.');
+ L('**Parágrafo Segundo:** O Locador compromete-se a não divulgar, expor ou fornecer as imagens de monitoramento a terceiros sob nenhuma hipótese na vigência ou após este contrato, exceto nas condições do parágrafo terceiro.');
+ L('**Parágrafo Terceiro:** A liberação, cópia ou exibição das imagens gravadas só ocorrerá mediante a apresentação formal de **Boletim de Ocorrência (B.O.)** policial que justifique a necessidade de apuração de fato ilícito ocorrido no local, ou por meio de **ordem judicial**.');
+
+ H('10. DO FORO');
+ P('**Cláusula 9ª.** Para dirimir quaisquer dúvidas decorrentes deste contrato, as partes elegem o Foro da Comarca de '+d.foro+', com renúncia expressa a qualquer outro.');
+
+ if(y>PH-M-45){doc.addPage();y=M+4}
+ y+=6;
+ const a=d.assin.split('-');
+ P(d.foro.split('/')[0]+', '+a[2]+' de '+MES[a[1]-1]+' de '+a[0]+'.',{just:false});
+ y+=18;
+ doc.setDrawColor(0);doc.setLineWidth(.3);
+ doc.line(M,y,M+75,y);doc.line(PW-M-75,y,PW-M,y);y+=5;
+ doc.setFontSize(10.5);
+ doc.setFont('helvetica','bold');doc.text('LOCADOR:',M,y);doc.text('LOCATÁRIO:',PW-M-75,y);y+=5;
+ doc.setFont('helvetica','normal');doc.text(doc.splitTextToSize(d.locNome,75),M,y);doc.text(doc.splitTextToSize(d.nome,75),PW-M-75,y);
+
+ const n=doc.getNumberOfPages();
+ for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setFont('helvetica','normal');doc.setTextColor(110);doc.text('Página '+i+' de '+n,PW/2,PH-10,{align:'center'})}
+ return doc;
+}
+
+/* coleta e validação */
+function collect(){
+ const valor=parseFloat($('valor').value)||0,sinal=parseFloat($('sinal').value)||0,m=dur();
+ return {
+  locNome:val('locNome'),locDoc:val('locDoc'),locEnd:val('locEnd'),locTel:val('locTel'),espaco:val('espaco'),foro:val('foro'),
+  nome:val('nome'),cpf:val('cpf'),prof:val('prof'),civil:val('civil'),end:val('end'),bairro:val('bairro'),cid:val('cid'),tel:val('tel'),
+  cap:parseInt($('cap').value)||0,multa:parseFloat($('multa').value)||0,dias:parseInt($('dias').value)||0,ret:parseFloat($('ret').value)||0,
+  dataBr:dt($('data').value),ini:hh($('ini').value),fim:hh($('fim').value),dur:durTxt(m),
+  valor:valor,sinal:sinal,saldo:Math.max(valor-sinal,0),pct:valor?Math.round(sinal/valor*100):0,assin:$('assin').value,gas:$('gas').value
+ };
+}
+$('gerar').addEventListener('click',async()=>{
+ if(!val('locNome')||!val('locDoc')||!val('locEnd')||!val('locTel')){document.querySelector('details').open=true;$('locNome').focus();msg('Preencha os dados do locador (uma vez só, ficam salvos neste aparelho).',1);return}
+ const need=[['nome','Informe o nome do cliente.'],['cpf','Informe o CPF do cliente.'],['data','Escolha a data do evento.'],['valor','Informe o valor da locação.'],['assin','Escolha a data de assinatura.']];
+ for(const n of need){const el=$(n[0]);if(!el.value.trim()||(n[0]==='valor'&&!(parseFloat(el.value)>0))){el.setAttribute('aria-invalid','true');el.focus();msg(n[1],1);return}}
+ if(dur()==null){msg('Informe o horário de início e de término.',1);return}
+ try{
+  if(!window.jspdf){msg('Não foi possível carregar o gerador de PDF. Verifique a conexão e abra de novo.',1);return}
+  const d=collect(),doc=makePdf(d);
+  const name='Contrato - '+d.nome.replace(/[\\/:*?"<>|]/g,'')+' - '+d.dataBr.replace(/\//g,'-')+'.pdf';
+  let dl=null;try{dl=(window.claude&&claude.use)?await claude.use('downloads'):null}catch(x){}
+  if(dl){await dl.save({filename:name,data:doc.output('arraybuffer')})}else{doc.save(name)}
+  msg('PDF pronto: '+name);
+ }catch(e){
+  msg(e&&e.code==='declined'?'Download cancelado.':'Não foi possível gerar o PDF. '+((e&&e.message)||''),1);
+ }
+});
+$('limpar').addEventListener('click',()=>{
+ ['nome','cpf','tel','prof','civil','end','bairro','data','valor','sinal'].forEach(k=>{$(k).value='';$(k).removeAttribute('aria-invalid')});
+ $('cid').value='Aparecida de Goiânia GO';touched=false;calc();msg('');$('nome').focus();
+});
+</script>
+</body>
+</html>
