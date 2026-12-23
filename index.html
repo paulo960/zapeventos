@@ -3,8 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<h1>Zap Espaço de Eventos </h1>
- <title>Contrato de locação de espaço para eventos</title>
+<title>Contrato de locação de espaço para eventos</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700&display=swap">
 <style>
 :root{--bg:#eaf2f1;--sf:#fff;--ink:#10302e;--mu:#58716f;--ac:#0a7a74;--on:#fff;--ln:#c9dcda;--er:#b3261e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -87,8 +86,8 @@ $('cli').innerHTML=
  field('end','Endereço residencial',{full:1})+
  field('bairro','Bairro')+field('cid','Cidade/UF',{});
 $('loc').innerHTML=
- field('data','Data do evento',{t:'date',full:1})+
- field('ini','Início',{t:'time'})+field('fim','Término',{t:'time'})+
+ field('data','Data de início',{t:'date'})+field('ini','Horário de início',{t:'time'})+
+ field('dataFim','Data de entrega (devolução)',{t:'date'})+field('fim','Horário de entrega',{t:'time'})+
  field('valor','Valor total (R$)',{t:'number',a:'inputmode="decimal" step="0.01" min="0"'})+
  field('sinal','Sinal (R$)',{t:'number',a:'inputmode="decimal" step="0.01" min="0"'})+
  field('assin','Data de assinatura',{t:'date',full:1})+
@@ -115,7 +114,7 @@ const brl=v=>'R$ '+v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFrac
 const dt=s=>s.split('-').reverse().join('/');
 const MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const hh=s=>{const p=s.split(':');return p[0]+'h'+(p[1]&&p[1]!=='00'?p[1]:'')};
-function dur(){const a=$('ini').value,b=$('fim').value;if(!a||!b)return null;const x=a.split(':'),y=b.split(':');return ((y[0]*60+ +y[1])-(x[0]*60+ +x[1])+1440)%1440}
+function dur(){const a=$('data').value,b=$('dataFim').value,i=$('ini').value,f=$('fim').value;if(!a||!b||!i||!f)return null;const m=(new Date(b+'T'+f)-new Date(a+'T'+i))/60000;return m>0?Math.round(m):null}
 function durTxt(m){if(m==null)return '';const h=Math.floor(m/60),r=m%60;if(!r)return h+' ('+ext(h)+') '+(h===1?'hora':'horas');return h+'h'+String(r).padStart(2,'0')+'min'}
 
 /* máscaras */
@@ -137,6 +136,7 @@ function calc(){
 }
 document.querySelectorAll('input').forEach(i=>i.addEventListener('input',()=>{i.removeAttribute('aria-invalid');calc()}));
 Object.keys(CFG).forEach(k=>$(k).addEventListener('input',()=>{try{const o={};Object.keys(CFG).forEach(x=>o[x]=$(x).value);localStorage.setItem('contrato:cfg',JSON.stringify(o))}catch(e){}}));
+$('data').addEventListener('input',()=>{if(!$('dataFim').value||$('dataFim').value<$('data').value)$('dataFim').value=$('data').value;calc()});
 calc();
 
 function msg(t,bad){const s=$('st');s.textContent=t;s.className=bad?'bad':''}
@@ -186,7 +186,7 @@ function makePdf(d){
 
  H('3. DO PERÍODO, HORÁRIO E MULTA POR ATRASO');
  P('**Cláusula 2ª.** A locação terá a duração de **'+d.dur+'**.');
- L('**Data do Evento:** '+d.dataBr);L('**Horário de Início:** '+d.ini);L('**Horário de Término:** '+d.fim);
+ L('**Início da locação:** '+d.dataBr+', às '+d.ini);L('**Término (devolução do espaço):** '+d.dataFimBr+', às '+d.fim);
  L('**Parágrafo Único (Multa por Atraso):** O horário combinado para o término deve ser rigorosamente respeitado. Caso o Locatário atrase a desocupação e a entrega do imóvel além do horário estipulado, será cobrada uma multa por atraso no valor de **'+brl(d.multa)+' por hora adicional** de permanência.');
 
  H('4. DA DESISTÊNCIA E PRAZOS');
@@ -246,15 +246,15 @@ function collect(){
   locNome:val('locNome'),locDoc:val('locDoc'),locEnd:val('locEnd'),locTel:val('locTel'),espaco:val('espaco'),foro:val('foro'),
   nome:val('nome'),cpf:val('cpf'),prof:val('prof'),civil:val('civil'),end:val('end'),bairro:val('bairro'),cid:val('cid'),tel:val('tel'),
   cap:parseInt($('cap').value)||0,multa:parseFloat($('multa').value)||0,dias:parseInt($('dias').value)||0,ret:parseFloat($('ret').value)||0,
-  dataBr:dt($('data').value),ini:hh($('ini').value),fim:hh($('fim').value),dur:durTxt(m),
+  dataBr:dt($('data').value),dataFimBr:dt($('dataFim').value),ini:hh($('ini').value),fim:hh($('fim').value),dur:durTxt(m),
   valor:valor,sinal:sinal,saldo:Math.max(valor-sinal,0),pct:valor?Math.round(sinal/valor*100):0,assin:$('assin').value,gas:$('gas').value
  };
 }
 $('gerar').addEventListener('click',async()=>{
  if(!val('locNome')||!val('locDoc')||!val('locEnd')||!val('locTel')){document.querySelector('details').open=true;$('locNome').focus();msg('Preencha os dados do locador (uma vez só, ficam salvos neste aparelho).',1);return}
- const need=[['nome','Informe o nome do cliente.'],['cpf','Informe o CPF do cliente.'],['data','Escolha a data do evento.'],['valor','Informe o valor da locação.'],['assin','Escolha a data de assinatura.']];
+ const need=[['nome','Informe o nome do cliente.'],['cpf','Informe o CPF do cliente.'],['data','Escolha a data de início.'],['dataFim','Escolha a data de entrega.'],['valor','Informe o valor da locação.'],['assin','Escolha a data de assinatura.']];
  for(const n of need){const el=$(n[0]);if(!el.value.trim()||(n[0]==='valor'&&!(parseFloat(el.value)>0))){el.setAttribute('aria-invalid','true');el.focus();msg(n[1],1);return}}
- if(dur()==null){msg('Informe o horário de início e de término.',1);return}
+ if(dur()==null){msg('A data e o horário de entrega precisam ser depois do início.',1);return}
  try{
   if(!window.jspdf){msg('Não foi possível carregar o gerador de PDF. Verifique a conexão e abra de novo.',1);return}
   const d=collect(),doc=makePdf(d);
@@ -267,7 +267,7 @@ $('gerar').addEventListener('click',async()=>{
  }
 });
 $('limpar').addEventListener('click',()=>{
- ['nome','cpf','tel','prof','civil','end','bairro','data','valor','sinal'].forEach(k=>{$(k).value='';$(k).removeAttribute('aria-invalid')});
+ ['nome','cpf','tel','prof','civil','end','bairro','data','dataFim','valor','sinal'].forEach(k=>{$(k).value='';$(k).removeAttribute('aria-invalid')});
  $('cid').value='Aparecida de Goiânia GO';touched=false;calc();msg('');$('nome').focus();
 });
 </script>
